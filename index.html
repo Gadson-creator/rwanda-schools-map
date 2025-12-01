@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Rwanda Schools Map</title>
+<meta name="viewport" content="initial-scale=1,maximum-scale=1,user-scalable=no">
+
+<!-- Google Fonts - Lato -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@100;300;400;700;900&display=swap" rel="stylesheet">
+
+<!-- Mapbox GL JS -->
+<link href="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.css" rel="stylesheet">
+<script src="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.js"></script>
+
+<!-- Mapbox Directions -->
+<link rel="stylesheet" href="https://api.mapbox.com/mapbox-gl-js/plugins/mapbox-gl-directions/v4.1.0/mapbox-gl-directions.css" />
+<script src="https://api.mapbox.com/mapbox-gl-js/plugins/mapbox-gl-directions/v4.1.0/mapbox-gl-directions.js"></script>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Lato', sans-serif;
+    overflow: hidden;
+}
+
+#map {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 100%;
+}
+
+/* Enhanced Popup Styling */
+.mapboxgl-popup {
+    font-family: 'Lato', sans-serif;
+    max-width: 350px;
+    z-index: 1000;
+}
+
+.mapboxgl-popup-content {
+    padding: 20px;
+    border-radius: 12px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+    border: 2px solid #e74c3c;
+    background: white;
+}
+
+.mapboxgl-popup-content h3 {
+    color: #2c3e50;
+    font-weight: 700;
+    margin-bottom: 10px;
+    font-size: 18px;
+}
+
+.mapboxgl-popup-content p {
+    color: #34495e;
+    font-size: 14px;
+    line-height: 1.5;
+    margin-bottom: 8px;
+}
+
+/* Enhanced Legend */
+#school-legend {
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(10px);
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+    border: 2px solid #e74c3c;
+    width: 280px;
+    font-family: 'Lato', sans-serif;
+}
+
+.legend-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: #2c3e50;
+    margin-bottom: 15px;
+    border-bottom: 2px solid #3498db;
+    padding-bottom: 8px;
+}
+
+.legend-item {
+    display: flex;
+    align-items: center;
+    margin-bottom: 12px;
+    padding: 8px;
+    border-radius: 6px;
+    transition: background-color 0.3s;
+}
+
+.legend-item:hover {
+    background-color: rgba(52, 152, 219, 0.1);
+}
+
+.legend-color {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    margin-right: 12px;
+    border: 3px solid white;
+    box-shadow: 0 3px 6px rgba(0, 0, 0, 0.2);
+}
+
+.legend-text {
+    font-weight: 400;
+    color: #34495e;
+    font-size: 14px;
+}
+
+/* School Counter */
+#school-counter {
+    background: rgba(52, 152, 219, 0.95);
+    color: white;
+    padding: 15px 20px;
+    border-radius: 12px;
+    box-shadow: 0 6px 15px rgba(0, 0, 0, 0.2);
+    font-family: 'Lato', sans-serif;
+    text-align: center;
+}
+
+#school-counter h3 {
+    font-weight: 700;
+    font-size: 16px;
+    margin-bottom: 5px;
+}
+
+#school-count {
+    font-size: 28px;
+    font-weight: 900;
+    color: #e74c3c;
+}
+
+/* Custom Marker */
+.school-marker {
+    width: 22px;
+    height: 22px;
+    background: linear-gradient(135deg, #e74c3c, #c0392b);
+    border-radius: 50%;
+    border: 4px solid white;
+    box-shadow: 
+        0 0 0 2px rgba(231, 76, 60, 0.5),
+        0 4px 12px rgba(0, 0, 0, 0.3);
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+}
+
+.school-marker::after {
+    content: '';
+    position: absolute;
+    top: -4px;
+    left: -4px;
+    right: -4px;
+    bottom: -4px;
+    border-radius: 50%;
+    border: 2px solid rgba(231, 76, 60, 0.3);
+    animation: pulse 2s infinite;
+}
+
+.school-marker:hover {
+    transform: scale(1.5);
+    box-shadow: 
+        0 0 0 3px rgba(231, 76, 60, 0.7),
+        0 8px 20px rgba(0, 0, 0, 0.4);
+    z-index: 1000;
+}
+
+@keyframes pulse {
+    0% {
+        transform: scale(1);
+        opacity: 1;
+    }
+    50% {
+        transform: scale(1.2);
+        opacity: 0.5;
+    }
+    100% {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+/* Directions Control Styling */
+.mapbox-directions-component-keyline {
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(10px);
+    border-radius: 12px;
+    margin-top: 15px;
+    margin-left: 15px;
+    max-height: 85vh;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+    border: 2px solid #3498db;
+}
+
+.mapbox-directions-inputs {
+    padding: 15px;
+}
+
+.mapbox-directions-profile {
+    background: #3498db;
+    color: white;
+}
+
+.mapbox-directions-route-summary {
+    background: #2c3e50;
+    color: white;
+    border-radius: 8px;
+}
+
+/* Stats Panel */
+#stats-panel {
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(10px);
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+    border: 2px solid #2ecc71;
+    width: 250px;
+    font-family: 'Lato', sans-serif;
+}
+
+.stats-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #2c3e50;
+    margin-bottom: 15px;
+    border-bottom: 2px solid #2ecc71;
+    padding-bottom: 8px;
+}
+
+.stat-item {
+    margin-bottom: 10px;
+    padding: 8px;
+    background: rgba(46, 204, 113, 0.1);
+    border-radius: 6px;
+}
+
+.stat-label {
+    font-weight: 700;
+    color: #2c3e50;
+    font-size: 13px;
+    display: block;
+}
+
+.stat-value {
+    font-weight: 900;
+    color: #2ecc71;
+    font-size: 18px;
+    display: block;
+    margin-top: 5px;
+}
+</style>
+</head>
+
+<body>
+<div id="map"></div>
+
+<script>
+// Your corrected Mapbox access token
+mapboxgl.accessToken = 'pk.eyJ1IjoiZHVzaGltaXJlMTItcm9vdHMtcnciLCJhIjoiY21pZDk1bnE3MDIzNDJxc2h1MmVzdTNqbyJ9.ZQbWUSWiNBk-jNZkZYvO3A';
+
+// Initialize map with enhanced settings
+const map = new mapboxgl.Map({
+    container: 'map',
+    style: 'mapbox://styles/mapbox/streets-v12',
+    center: [29.8, -1.8],
+    zoom: 9.2,
+    pitch: 30,
+    bearing: 0,
+    antialias: true,
+    attributionControl: false
+});
+
+// Add attribution
+map.addControl(new mapboxgl.AttributionControl({
+    compact: true
+}));
+
+// Enhanced navigation control
+map.addControl(new mapboxgl.NavigationControl({
+    showCompass: true,
+    showZoom: true,
+    visualizePitch: true
+}), 'top-right');
+
+// School data
+const schoolData = {
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "type": "Feature",
+            "properties": {
+                "school": "United Primary School - Musanze",
+                "type": "primary",
+                "capacity": 500
+            },
+            "geometry": {
+                "type": "Point",
+                "coordinates": [29.647994, -1.494792]
+            }
+        },
+        {
+            "type": "Feature",
+            "properties": {
+                "school": "APICUR-Musanze",
+                "type": "secondary",
+                "capacity": 300
+            },
+            "geometry": {
+                "type": "Point",
+                "coordinates": [29.636944, -1.498764]
+            }
+        },
+        {
+            "type": "Feature",
+            "properties": {
+                "school": "Groupe Scolaire Muhoza II",
+                "type": "primary",
+                "capacity": 400
+            },
+            "geometry": {
+                "type": "Point",
+                "coordinates": [29.645039, -1.505781]
+            }
+        },
+        {
+            "type": "Feature",
+            "properties": {
+                "school": "Groupe Scolaire St Aloys Musanze",
+                "type": "secondary",
+                "capacity": 600
+            },
+            "geometry": {
+                "type": "Point",
+                "coordinates": [29.612508, -1.500264]
+            }
+        },
+        {
+            "type": "Feature",
+            "properties": {
+                "school": "INES Ruhengeri, Environment Club",
+                "type": "secondary",
+                "capacity": 200
+            },
+            "geometry": {
+                "type": "Point",
+                "coordinates": [29.611297, -1.500986]
+            }
+        },
+        {
+            "type": "Feature",
+            "properties": {
+                "school": "Ecole Primaire Mulinja Kicukiro",
+                "type": "primary",
+                "capacity": 350
+            },
+            "geometry": {
+                "type": "Point",
+                "coordinates": [30.113772, -2.043242]
+            }
+        },
+        {
+            "type": "Feature",
+            "properties": {
+                "school": "Groupe Scolaire Kabuga",
+                "type": "primary",
+                "capacity": 450
+            },
+            "geometry": {
+                "type": "Point",
+                "coordinates": [30.224728, -1.968958]
+            }
+        },
+        {
+            "type": "Feature",
+            "properties": {
+                "school": "GS Kinyinya",
+                "type": "primary",
+                "capacity": 400
+            },
+            "geometry": {
+                "type": "Point",
+                "coordinates": [30.108228, -1.91375]
+            }
+        },
+        {
+            "type": "Feature",
+            "properties": {
+                "school": "Groupe Scolaire Bitenga, Rutsiro",
+                "type": "primary",
+                "capacity": 300
+            },
+            "geometry": {
+                "type": "Point",
+                "coordinates": [29.409736, -1.842167]
+            }
+        },
+        {
+            "type": "Feature",
+            "properties": {
+                "school": "UMUBANO Primary School, Rutsiro",
+                "type": "primary",
+                "capacity": 350
+            },
+            "geometry": {
+                "type": "Point",
+                "coordinates": [29.387325, -1.831844]
+            }
+        }
+    ]
+};
+
+// Create school markers array
+const schoolMarkers = [];
+
+map.on('load', () => {
+    console.log('Map loaded - schools to display:', schoolData.features.length);
+    
+    // Add school source
+    map.addSource('schools', {
+        type: 'geojson',
+        data: schoolData,
+        cluster: false
+    });
+
+    // Add school circles layer
+    map.addLayer({
+        id: 'schools-circles',
+        type: 'circle',
+        source: 'schools',
+        paint: {
+            'circle-radius': 15,
+            'circle-color': '#e74c3c',
+            'circle-stroke-width': 4,
+            'circle-stroke-color': '#ffffff',
+            'circle-opacity': 0.9,
+            'circle-pitch-alignment': 'map'
+        }
+    });
+
+    // Add school labels layer with enhanced visibility
+    map.addLayer({
+        id: 'schools-labels',
+        type: 'symbol',
+        source: 'schools',
+        layout: {
+            'text-field': ['get', 'school'],
+            'text-size': 14,
+            'text-offset': [0, 1.5],
+            'text-anchor': 'top',
+            'text-allow-overlap': false,
+            'text-ignore-placement': false,
+            'text-font': ['Lato Bold'],
+            'text-padding': 5,
+            'text-max-width': 10
+        },
+        paint: {
+            'text-color': '#2c3e50',
+            'text-halo-color': '#ffffff',
+            'text-halo-width': 4,
+            'text-opacity': 1,
+            'text-halo-blur': 0.5
+        }
+    });
+
+    // Create markers for each school
+    schoolData.features.forEach((school, index) => {
+        const el = document.createElement('div');
+        el.className = 'school-marker';
+        el.dataset.index = index;
+        el.title = school.properties.school;
+
+        const marker = new mapboxgl.Marker({
+            element: el,
+            anchor: 'center'
+        })
+        .setLngLat(school.geometry.coordinates)
+        .addTo(map);
+
+        // Enhanced popup with more info
+        const popup = new mapboxgl.Popup({
+            offset: 30,
+            closeButton: true,
+            closeOnClick: false,
+            className: 'school-popup'
+        }).setHTML(`
+            <div style="font-family: 'Lato', sans-serif;">
+                <h3 style="color: #2c3e50; margin-bottom: 10px; font-weight: 700;">
+                    ${school.properties.school}
+                </h3>
+                <p style="margin-bottom: 8px;">
+                    <strong style="color: #3498db;">Type:</strong> 
+                    ${school.properties.type.charAt(0).toUpperCase() + school.properties.type.slice(1)} School
+                </p>
+                <p style="margin-bottom: 8px;">
+                    <strong style="color: #3498db;">Capacity:</strong> 
+                    ${school.properties.capacity} students
+                </p>
+                <p style="margin-bottom: 12px;">
+                    <strong style="color: #3498db;">Coordinates:</strong><br>
+                    Lat: ${school.geometry.coordinates[1].toFixed(6)}°<br>
+                    Lng: ${school.geometry.coordinates[0].toFixed(6)}°
+                </p>
+                <button onclick="setSchoolAsDestination(${school.geometry.coordinates[0]}, ${school.geometry.coordinates[1]}, '${school.properties.school.replace(/'/g, "\\'")}')" 
+                        style="background: linear-gradient(135deg, #3498db, #2980b9); color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-family: 'Lato', sans-serif; font-weight: 700; width: 100%; transition: all 0.3s;"
+                        onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 4px 12px rgba(52, 152, 219, 0.4)';"
+                        onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='none';">
+                    Set as Destination
+                </button>
+            </div>
+        `);
+
+        marker.setPopup(popup);
+        schoolMarkers.push(marker);
+    });
+
+    // Initialize Directions Control
+    const directions = new MapboxDirections({
+        accessToken: mapboxgl.accessToken,
+        unit: 'metric',
+        profile: 'mapbox/driving',
+        controls: {
+            instructions: true,
+            profileSwitcher: true
+        },
+        interactive: true,
+        flyTo: false,
+        placeholderOrigin: 'Enter starting point',
+        placeholderDestination: 'Enter destination or click a school'
+    });
+
+    map.addControl(directions, 'top-left');
+
+    // Create Legend
+    const legend = document.createElement('div');
+    legend.id = 'school-legend';
+    legend.innerHTML = `
+        <div class="legend-title">SCHOOLS IN RWANDA</div>
+        <div class="legend-item">
+            <div class="legend-color" style="background: #e74c3c;"></div>
+            <div class="legend-text">Primary & Secondary Schools</div>
+        </div>
+        <div class="legend-item">
+            <div class="legend-color" style="background: #3498db;"></div>
+            <div class="legend-text">Directions Route</div>
+        </div>
+        <div class="legend-item">
+            <div style="width: 20px; height: 20px; border-radius: 4px; margin-right: 12px; background: #2ecc71;"></div>
+            <div class="legend-text">Click for School Info</div>
+        </div>
+    `;
+    
+    legend.style.position = 'absolute';
+    legend.style.bottom = '30px';
+    legend.style.right = '30px';
+    legend.style.zIndex = '1000';
+    
+    document.getElementById('map').appendChild(legend);
+
+    // Create School Counter
+    const counter = document.createElement('div');
+    counter.id = 'school-counter';
+    counter.innerHTML = `
+        <h3>TOTAL SCHOOLS</h3>
+        <div id="school-count">${schoolData.features.length}</div>
+    `;
+    
+    counter.style.position = 'absolute';
+    counter.style.top = '30px';
+    counter.style.right = '30px';
+    counter.style.zIndex = '1000';
+    
+    document.getElementById('map').appendChild(counter);
+
+    // Create Stats Panel
+    const statsPanel = document.createElement('div');
+    statsPanel.id = 'stats-panel';
+    statsPanel.innerHTML = `
+        <div class="stats-title">SCHOOL STATISTICS</div>
+        <div class="stat-item">
+            <span class="stat-label">Primary Schools</span>
+            <span class="stat-value" id="primary-count">0</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-label">Secondary Schools</span>
+            <span class="stat-value" id="secondary-count">0</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-label">Total Capacity</span>
+            <span class="stat-value" id="total-capacity">0</span>
+        </div>
+    `;
+    
+    statsPanel.style.position = 'absolute';
+    statsPanel.style.bottom = '30px';
+    statsPanel.style.left = '30px';
+    statsPanel.style.zIndex = '1000';
+    
+    document.getElementById('map').appendChild(statsPanel);
+
+    // Calculate and update statistics
+    updateStatistics();
+
+    // Fit bounds to show all schools with proper padding
+    const bounds = new mapboxgl.LngLatBounds();
+    schoolData.features.forEach(school => {
+        bounds.extend(school.geometry.coordinates);
+    });
+    
+    map.fitBounds(bounds, {
+        padding: {top: 100, bottom: 100, left: 400, right: 100},
+        maxZoom: 12,
+        duration: 2500,
+        essential: true
+    });
+
+    // Add interactive behaviors
+    map.on('click', 'schools-circles', (e) => {
+        const coordinates = e.features[0].geometry.coordinates.slice();
+        const schoolName = e.features[0].properties.school;
+        
+        // Create a flying effect to the school
+        map.flyTo({
+            center: coordinates,
+            zoom: 14,
+            duration: 1500,
+            essential: true
+        });
+    });
+
+    // Change cursor on hover
+    map.on('mouseenter', 'schools-circles', () => {
+        map.getCanvas().style.cursor = 'pointer';
+    });
+
+    map.on('mouseleave', 'schools-circles', () => {
+        map.getCanvas().style.cursor = '';
+    });
+});
+
+// Update statistics function
+function updateStatistics() {
+    const primaryCount = schoolData.features.filter(s => s.properties.type === 'primary').length;
+    const secondaryCount = schoolData.features.filter(s => s.properties.type === 'secondary').length;
+    const totalCapacity = schoolData.features.reduce((sum, school) => sum + (school.properties.capacity || 0), 0);
+    
+    document.getElementById('primary-count').textContent = primaryCount;
+    document.getElementById('secondary-count').textContent = secondaryCount;
+    document.getElementById('total-capacity').textContent = totalCapacity.toLocaleString();
+}
+
+// Global function to set school as destination
+window.setSchoolAsDestination = function(lng, lat, schoolName) {
+    const directionsControl = document.querySelector('.mapbox-directions-component');
+    if (directionsControl) {
+        // Find destination input and set value
+        const destInput = directionsControl.querySelector('.mapbox-directions-destination input');
+        if (destInput) {
+            destInput.value = schoolName;
+            destInput.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        
+        // Show success message
+        alert(`✓ ${schoolName} has been set as your destination!\n\nClick "Get Directions" in the panel to start navigation.`);
+    }
+};
+
+// Error handling
+map.on('error', (e) => {
+    console.error('Map error:', e);
+    alert('Map loading error. Please refresh the page.');
+});
+
+map.on('styledata', () => {
+    console.log('Map style loaded successfully');
+});
+</script>
+</body>
+</html>
